@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>すくすく育児日記帳 Notebook Style</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-body: #f7f4ef;
+            --bg-card: #ffffff;
+            --text-main: #5d5752;
+            --text-sub: #968c86;
+            --line-color: #eaddcf;
+            /* 子供カラー (動的に変更されます) */
+            --active-color: #ffb7b2; 
+            --active-bg: #fff0f1;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px 10px;
+            background-image: radial-gradient(#e6e1d8 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(139, 127, 117, 0.1);
+            position: relative;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text-main);
+            font-size: 1.3rem;
+            margin: 10px 0 25px;
+            letter-spacing: 0.1em;
+        }
+
+        /* --- UI Components --- */
+        .child-tabs-container {
+            display: flex; gap: 12px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 20px; scrollbar-width: none;
+        }
+        .child-tab-btn {
+            padding: 8px 18px; border-radius: 20px; border: 2px solid transparent; cursor: pointer;
+            white-space: nowrap; font-family: inherit; font-weight: bold; background: #f0ebe5; color: #9c948e; transition: 0.3s; font-size: 0.9rem;
+        }
+        .child-tab-btn.active {
+            background: var(--active-bg); color: var(--active-color); border-color: var(--active-color);
+        }
+
+        /* 写真エリア */
+        .monthly-photo-section {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid var(--line-color);
+        }
+        .photo-frame-mini {
+            width: 55px; height: 55px; background-color: #f0ebe5; border-radius: 8px; overflow: hidden;
+            flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .photo-frame-mini img { width: 100%; height: 100%; object-fit: cover; }
+        .btn-small {
+            background: #fff; border: 1px solid #ddd; color: var(--text-sub); padding: 6px 14px;
+            border-radius: 20px; font-size: 0.8rem; cursor: pointer; font-family: inherit; transition: 0.2s;
+        }
+        .btn-small:hover { background: #f9f9f9; }
+
+        /* カレンダー */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-nav {
+            background: none; border: 1px solid #eee; color: var(--text-sub); width: 35px; height: 35px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .btn-nav:hover { background: #f7f4ef; color: var(--text-main); border-color: #ddd; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .day-name { font-size: 0.8rem; color: #b0a8a0; padding-bottom: 8px; }
+        .day-cell {
+            aspect-ratio: 1; background: #fff; border-radius: 12px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; padding-top: 5px;
+            font-size: 0.95rem; color: var(--text-main); transition: 0.2s; position: relative;
+        }
+        .day-cell:hover { background: #fbfbf9; transform: scale(1.05); }
+        .day-cell.today { background: #fff; box-shadow: inset 0 0 0 2px var(--active-color); font-weight: bold; }
+
+        /* スタンプ */
+        .stamp-mark { font-size: 0.9rem; margin-top: -2px; line-height: 1; }
+        .stamp-star { color: var(--active-color); font-size: 1.2rem; margin-top: -3px; }
+        .stamp-crown { font-size: 1.2rem; margin-top: -3px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.1)); }
+
+        /* リスト表示 */
+        .calendar-list { display: flex; flex-direction: column; gap: 8px; }
+        .list-row {
+            display: flex; align-items: center; padding: 12px; border-radius: 12px; cursor: pointer;
+            background: #fcfcfc; border: 1px solid transparent;
+        }
+        .list-row:hover { background: #fff; border-color: #eee; }
+        .list-date { width: 45px; text-align: center; font-weight: bold; font-size: 1.1rem; color: var(--active-color); flex-shrink: 0; }
+        .list-content { flex: 1; font-size: 0.9rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; }
+        .list-content.empty { color: #dcd6d0; font-size: 0.8rem; }
+
+        /* メインアクションボタン */
+        .summary-btn {
+            display: block; width: 100%; margin-top: 25px; padding: 14px;
+            background: #fff; border: 2px dashed var(--active-color); color: var(--active-color);
+            border-radius: 16px; cursor: pointer; text-align: center; font-weight: bold; font-size: 1rem; font-family: inherit;
+        }
+        .summary-btn:hover { background: var(--active-bg); opacity: 0.8; }
+
+        .milestone-btn {
+            background: none; color: var(--text-sub); border: none; display: block; margin: 15px auto 0;
+            padding: 10px; cursor: pointer; font-size: 0.9rem; text-decoration: underline; font-family: inherit;
+        }
+
+        /* モーダル */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(93, 87, 82, 0.6); backdrop-filter: blur(2px);
+            justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: #fff; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+            padding: 30px 25px; border-radius: 20px; position: relative;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 1.8rem; cursor: pointer; color: #ddd; }
+
+        /* 日記入力画面 */
+        textarea {
+            width: 100%; height: 140px; padding: 5px 10px; border: none; resize: none; font-size: 1rem;
+            font-family: 'Zen Maru Gothic', sans-serif; line-height: 2rem;
+            background-image: linear-gradient(transparent 95%, #eaddcf 95%); background-size: 100% 2rem;
+            background-color: transparent; outline: none; color: var(--text-main); margin-bottom: 10px;
+        }
+        
+        /* 身体測定入力エリア */
+        .body-measure-area {
+            display: flex; gap: 10px; margin-bottom: 20px; background: #fafafa; padding: 10px; border-radius: 10px;
+        }
+        .measure-input-group { flex: 1; display: flex; flex-direction: column; }
+        .measure-input-group label { font-size: 0.8rem; color: #999; margin-bottom: 3px; }
+        .measure-input-group input {
+            padding: 8px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; font-size: 1rem;
+        }
+
+        .btn-save {
+            width: 100%; padding: 12px; border: none; border-radius: 30px;
+            background: var(--active-color); color: #fff; font-weight: bold; font-size: 1rem; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-family: inherit;
+        }
+
+        /* 設定エリア */
+        .settings-area { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line-color); }
+        .input-group { display: flex; gap: 8px; margin-top: 10px; }
+        .input-group input { padding: 10px; border: 1px solid #ddd; border-radius: 10px; flex: 1; font-family: inherit; }
+        .btn-add { background: var(--text-main); color: #fff; border: none; padding: 0 20px; border-radius: 10px; cursor: pointer; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📖 すくすく育児日記</h1>
+
+    <div id="tabsContainer" class="child-tabs-container"></div>
+
+    <div class="monthly-photo-section" id="photoSection" style="display:none;">
+        <div style="display:flex; align-items:center; gap:15px;">
+            <div class="photo-frame-mini" onclick="triggerPhotoUpload()">
+                <img id="currentMonthPhoto" src="" style="display:none;">
+                <span id="photoPlaceholder" style="font-size:1.2rem;">📷</span>
+            </div>
+            <div>
+                <div style="font-weight:bold; font-size:0.95rem;">今月のベストショット</div>
+                <div style="font-size:0.8rem; color:#aaa;">タップして変更</div>
+            </div>
+            <input type="file" id="photoInput" accept="image/*" style="display: none;" onchange="handlePhotoUpload(this)">
+        </div>
+        <button class="btn-small" onclick="openAlbumModal()">📂 アルバム</button>
+    </div>
+
+    <div class="calendar-header">
+        <button class="btn-nav" onclick="changeMonth(-1)">＜</button>
+        <div style="text-align:center; display:flex; align-items:center;">
+            <h2 id="currentMonthLabel" style="margin:0; font-size:1.2rem; color:var(--text-main);"></h2>
+            <button class="btn-nav" style="margin-left:10px; border:none;" onclick="toggleViewMode()" title="表示切替">≣</button>
+        </div>
+        <button class="btn-nav" onclick="changeMonth(1)">＞</button>
+    </div>
+
+    <div id="calendarContainer"></div>
+
+    <button class="summary-btn" onclick="openMonthlySummary()">📝 今月の成長記録</button>
+
+    <button class="milestone-btn" onclick="openMilestoneList()">🏆 できた！コレクション</button>
+
+    <div class="settings-area">
+        <details>
+            <summary style="cursor:pointer; font-size:0.9rem; color:#999;">＋ 子供を追加・管理</summary>
+            <div class="input-group">
+                <input type="text" id="childName" placeholder="お名前" maxlength="10">
+                <input type="date" id="childDob">
+                <button class="btn-add" onclick="addChild()">追加</button>
+            </div>
+            <div id="childDeleteList" style="margin-top:15px; font-size:0.9rem;"></div>
+        </details>
+    </div>
+</div>
+
+<div class="modal" id="entryModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('entryModal')">&times;</span>
+        <h3 id="modalDateLabel" style="margin-top:0; color:var(--text-main);"></h3>
+        <div id="ageDisplay" style="display:inline-block; padding:5px 15px; border-radius:20px; font-size:0.9rem; margin-bottom:15px; background:var(--active-bg); color:var(--text-main);"></div>
+        
+        <div class="body-measure-area">
+            <div class="measure-input-group">
+                <label>身長 (cm)</label>
+                <input type="number" id="heightInput" step="0.1" placeholder="0.0">
+            </div>
+            <div class="measure-input-group">
+                <label>体重 (kg)</label>
+                <input type="number" id="weightInput" step="0.01" placeholder="0.0">
+            </div>
+        </div>
+
+        <div style="position:relative;">
+            <textarea id="diaryText" placeholder=""></textarea>
+            <button onclick="startVoiceInput('diaryText')" style="position:absolute; bottom:15px; right:0; background:#eee; border:none; padding:5px 10px; border-radius:10px; cursor:pointer;">🎤</button>
+        </div>
+
+        <div style="background:#fffbf0; padding:10px; border-radius:10px; margin-bottom:20px; display:flex; align-items:center; gap:10px; border:1px solid #f9f0d0;">
+            <input type="checkbox" id="isMilestone" onchange="toggleMilestoneInput()">
+            <label for="isMilestone" style="cursor:pointer; font-weight:bold; color:#f4a261;">🏆 記念日</label>
+            <input type="text" id="milestoneTitle" style="flex:1; padding:5px; border:none; border-bottom:1px solid #ddd; background:transparent; outline:none; display:none;" placeholder="タイトル">
+        </div>
+        <button class="btn-save" onclick="saveEntry()">保存する</button>
+    </div>
+</div>
+
+<div class="modal" id="monthlySummaryModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('monthlySummaryModal')">&times;</span>
+        <h3 id="summaryMonthLabel" style="margin-top:0;"></h3>
+        <div style="position:relative;">
+            <textarea id="monthlyText" placeholder="" style="height:120px;"></textarea>
+            <button onclick="startVoiceInput('monthlyText')" style="position:absolute; bottom:15px; right:0; background:#eee; border:none; padding:5px 10px; border-radius:10px; cursor:pointer;">🎤</button>
+        </div>
+        <button class="btn-save" onclick="saveMonthlySummary()">記録を保存</button>
+        <div style="border-top:1px solid #eee; margin-top:20px; padding-top:10px;">
+            <strong style="font-size:0.9rem; color:#aaa;">今月のメモ</strong>
+            <div id="summaryReferenceList" style="background:#fbfbf9; padding:15px; border-radius:12px; max-height:200px; overflow-y:auto; margin-top:10px; font-size:0.9rem; border:1px solid #f0f0f0;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="albumModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('albumModal')">&times;</span>
+        <h3 style="text-align:center;">思い出アルバム</h3>
+        <div id="albumGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+    </div>
+</div>
+<div class="modal" id="milestoneModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('milestoneModal')">&times;</span>
+        <h3 style="text-align:center; color:#f4a261;">🏆 できた！コレクション</h3>
+        <div id="milestoneListContainer" style="margin-top:20px;"></div>
+    </div>
+</div>
+
+<script>
+    const COLORS = [
+        { main: '#ffb7b2', bg: '#fff0f1' }, { main: '#89c2d9', bg: '#f0faff' },
+        { main: '#95d5b2', bg: '#f7fdf0' }, { main: '#dec55b', bg: '#fffdf0' }, { main: '#c0a0c8', bg: '#fbf5fc' }
+    ];
+    let children = JSON.parse(localStorage.getItem('ikuji_children')) || [];
+    let entries = JSON.parse(localStorage.getItem('ikuji_entries')) || {}; 
+    let monthlyPhotos = JSON.parse(localStorage.getItem('ikuji_photos')) || {};
+    let monthlySummaries = JSON.parse(localStorage.getItem('ikuji_monthly_summaries')) || {};
+    let currentYear = new Date().getFullYear(), currentMonth = new Date().getMonth();
+    let selectedDate = null, currentChildId = children.length > 0 ? children[0].id : null, viewMode = 'grid';
+
+    window.onload = function() { renderTabs(); renderMainView(); updateDeleteList(); };
+
+    function addChild() {
+        const name = document.getElementById('childName').value.trim(), dob = document.getElementById('childDob').value;
+        if (!name || !dob) return alert('入力してください');
+        if (children.length >= 5) return alert('5人までです');
+        const newChild = { id: Date.now(), name: name, dob: dob, colorIdx: children.length };
+        children.push(newChild); localStorage.setItem('ikuji_children', JSON.stringify(children));
+        document.getElementById('childName').value = ''; document.getElementById('childDob').value = '';
+        if (!currentChildId) currentChildId = newChild.id;
+        renderTabs(); renderMainView(); updateDeleteList();
+    }
+    function deleteChild(id) {
+        if(!confirm('削除しますか？')) return;
+        children = children.filter(c => c.id !== id); localStorage.setItem('ikuji_children', JSON.stringify(children));
+        if(currentChildId === id) currentChildId = children.length > 0 ? children[0].id : null;
+        renderTabs(); renderMainView(); updateDeleteList();
+    }
+    function updateDeleteList() {
+        document.getElementById('childDeleteList').innerHTML = children.map(c => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #eee;"><span>${c.name}</span><span style="color:#d9534f; cursor:pointer; font-size:0.8rem;" onclick="deleteChild(${c.id})">削除</span></div>`).join('');
+    }
+
+    function renderTabs() {
+        const container = document.getElementById('tabsContainer'); container.innerHTML = '';
+        if (children.length === 0) {
+            container.innerHTML = '<div style="padding:10px; color:#999; font-size:0.9rem;">まずは下から子供を追加してください</div>';
+            document.getElementById('photoSection').style.display = 'none'; return;
+        }
+        children.forEach(child => {
+            const btn = document.createElement('button');
+            btn.className = `child-tab-btn ${child.id === currentChildId ? 'active' : ''}`;
+            btn.innerText = child.name;
+            if (child.id === currentChildId) {
+                const c = COLORS[child.colorIdx % COLORS.length];
+                document.documentElement.style.setProperty('--active-color', c.main);
+                document.documentElement.style.setProperty('--active-bg', c.bg);
+            }
+            btn.onclick = () => { currentChildId = child.id; renderTabs(); renderMainView(); };
+            container.appendChild(btn);
+        });
+        updatePhotoSection();
+    }
+
+    function toggleViewMode() { viewMode = viewMode === 'grid' ? 'list' : 'grid'; renderMainView(); }
+    function renderMainView() {
+        document.getElementById('currentMonthLabel').innerText = `${currentYear}年 ${currentMonth + 1}月`;
+        const container = document.getElementById('calendarContainer'); container.innerHTML = '';
+        if (viewMode === 'grid') renderGridView(container); else renderListView(container);
+        updatePhotoSection();
+    }
+    function renderGridView(container) {
+        const grid = document.createElement('div'); grid.className = 'calendar-grid';
+        ['日','月','火','水','木','金','土'].forEach(d => grid.innerHTML += `<div class="day-name">${d}</div>`);
+        const first = new Date(currentYear, currentMonth, 1).getDay(), days = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const today = new Date().toISOString().split('T')[0];
+        for(let i=0; i<first; i++) grid.appendChild(document.createElement('div'));
+        for(let i=1; i<=days; i++) {
+            const d = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+            const cell = document.createElement('div'); cell.className = 'day-cell';
+            if(d===today) cell.classList.add('today');
+            if (currentChildId && entries[`${d}_${currentChildId}`]) {
+                const e = entries[`${d}_${currentChildId}`];
+                const col = getComputedStyle(document.documentElement).getPropertyValue('--active-color');
+                if (e.isMilestone) cell.innerHTML = `<span>${i}</span><div class="stamp-mark stamp-crown">👑</div>`;
+                else cell.innerHTML = `<span>${i}</span><div class="stamp-mark stamp-star" style="color:${col}">★</div>`;
+            } else cell.innerHTML = `<span>${i}</span>`;
+            cell.onclick = () => openEntryModal(d); grid.appendChild(cell);
+        }
+        container.appendChild(grid);
+    }
+    function renderListView(container) {
+        const list = document.createElement('div'); list.className = 'calendar-list';
+        const days = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const week = ['日','月','火','水','木','金','土'];
+        for(let i=1; i<=days; i++) {
+            const d = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+            const e = currentChildId ? entries[`${d}_${currentChildId}`] : null;
+            const dateObj = new Date(currentYear, currentMonth, i);
+            let content = '';
+            if (e) {
+                if (e.isMilestone) content = `👑 ${e.milestoneTitle}`;
+                else if (e.text) content = e.text;
+                if(e.height || e.weight) content += ` (📏${e.height||'-'}cm / ⚖️${e.weight||'-'}kg)`;
+            }
+            list.innerHTML += `<div class="list-row" onclick="openEntryModal('${d}')">
+                <div class="list-date">${i}<div style="font-size:0.6rem;color:#aaa;">${week[dateObj.getDay()]}</div></div>
+                <div class="list-content ${!e?'empty':''}">${content||'...'}</div>
+            </div>`;
+        }
+        container.appendChild(list);
+    }
+    function changeMonth(s) {
+        currentMonth+=s; if(currentMonth>11){currentMonth=0;currentYear++;} else if(currentMonth<0){currentMonth=11;currentYear--;}
+        renderMainView();
+    }
+
+    function openEntryModal(d) {
+        if (!currentChildId) return alert('子供を追加してください');
+        selectedDate = d;
+        const child = children.find(c => c.id === currentChildId);
+        const dateObj = new Date(d);
+        document.getElementById('modalDateLabel').innerText = `${dateObj.getMonth()+1}月${dateObj.getDate()}日`;
+        document.getElementById('ageDisplay').innerText = calcAge(child.dob, d);
+        
+        const key = `${d}_${currentChildId}`;
+        const data = entries[key] || {};
+        document.getElementById('diaryText').value = data.text || '';
+        document.getElementById('heightInput').value = data.height || '';
+        document.getElementById('weightInput').value = data.weight || '';
+        document.getElementById('isMilestone').checked = data.isMilestone || false;
+        document.getElementById('milestoneTitle').value = data.milestoneTitle || '';
+        toggleMilestoneInput();
+        document.getElementById('entryModal').classList.add('active');
+    }
+    function saveEntry() {
+        const text = document.getElementById('diaryText').value;
+        const h = document.getElementById('heightInput').value;
+        const w = document.getElementById('weightInput').value;
+        const isM = document.getElementById('isMilestone').checked;
+        const mT = document.getElementById('milestoneTitle').value;
+        const key = `${selectedDate}_${currentChildId}`;
+        if (!text && !isM && !mT && !h && !w) delete entries[key];
+        else entries[key] = { text: text, height: h, weight: w, isMilestone: isM, milestoneTitle: mT };
+        localStorage.setItem('ikuji_entries', JSON.stringify(entries));
+        closeModal('entryModal'); renderMainView();
+    }
+    
+    // --- その他機能 ---
+    function updatePhotoSection() {
+        const sec = document.getElementById('photoSection');
+        if (!currentChildId) { sec.style.display = 'none'; return; }
+        sec.style.display = 'flex';
+        const key = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}_${currentChildId}`;
+        const imgData = monthlyPhotos[key];
+        const imgEl = document.getElementById('currentMonthPhoto');
+        const placeEl = document.getElementById('photoPlaceholder');
+        if (imgData) { imgEl.src = imgData; imgEl.style.display = 'block'; placeEl.style.display = 'none'; }
+        else { imgEl.style.display = 'none'; placeEl.style.display = 'block'; }
+    }
+    function triggerPhotoUpload() { document.getElementById('photoInput').click(); }
+    function handlePhotoUpload(input) {
+        if (!input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const cvs = document.createElement('canvas');
+                let w=img.width, h=img.height, max=400;
+                if (w>max || h>max) { if(w>h){h*=max/w;w=max;}else{w*=max/h;h=max;} }
+                cvs.width=w; cvs.height=h;
+                cvs.getContext('2d').drawImage(img,0,0,w,h);
+                const key = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}_${currentChildId}`;
+                monthlyPhotos[key] = cvs.toDataURL('image/jpeg', 0.7);
+                localStorage.setItem('ikuji_photos', JSON.stringify(monthlyPhotos));
+                updatePhotoSection();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+    function openMonthlySummary() {
+        if (!currentChildId) return alert('子供を選択してください');
+        const key = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}_${currentChildId}`;
+        document.getElementById('summaryMonthLabel').innerText = `📝 ${currentYear}年${currentMonth+1}月の記録`;
+        document.getElementById('monthlyText').value = monthlySummaries[key] || '';
+        const list = document.getElementById('summaryReferenceList'); list.innerHTML = '';
+        const days = new Date(currentYear, currentMonth + 1, 0).getDate();
+        for(let i=1; i<=days; i++) {
+            const d = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+            const e = entries[`${d}_${currentChildId}`];
+            if (e && (e.text || e.isMilestone || e.height)) {
+                list.innerHTML += `<div style="padding:5px 0; border-bottom:1px dashed #ddd; display:flex; gap:10px;">
+                    <span style="font-weight:bold; color:var(--active-color);">${i}日</span>
+                    <span style="flex:1; color:#666;">
+                        ${e.isMilestone?'👑 '+e.milestoneTitle+'<br>':''}
+                        ${e.text||''}
+                        ${e.height?`<br><small>📏${e.height}cm ⚖️${e.weight}kg</small>`:''}
+                    </span>
+                </div>`;
+            }
+        }
+        document.getElementById('monthlySummaryModal').classList.add('active');
+    }
+    function saveMonthlySummary() {
+        if (!currentChildId) return;
+        const key = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}_${currentChildId}`;
+        monthlySummaries[key] = document.getElementById('monthlyText').value;
+        localStorage.setItem('ikuji_monthly_summaries', JSON.stringify(monthlySummaries));
+        closeModal('monthlySummaryModal');
+    }
+    function openAlbumModal() {
+        if (!currentChildId) return;
+        const grid = document.getElementById('albumGrid'); grid.innerHTML = '';
+        const keys = Object.keys(monthlyPhotos).filter(k => k.endsWith(`_${currentChildId}`)).sort().reverse();
+        if(keys.length===0) grid.innerHTML='<p style="grid-column:1/-1;text-align:center;color:#ccc;">まだ写真がありません</p>';
+        keys.forEach(k => {
+            const d = k.split('_')[0].split('-');
+            grid.innerHTML += `<div class="album-item"><img src="${monthlyPhotos[k]}"><div>${d[0]}年${parseInt(d[1])}月</div></div>`;
+        });
+        document.getElementById('albumModal').classList.add('active');
+    }
+    function openMilestoneList() {
+        const list = document.getElementById('milestoneListContainer'); list.innerHTML = '';
+        let ms = [];
+        Object.keys(entries).forEach(k => {
+            if(entries[k].isMilestone) {
+                const [d, cid] = k.split('_'); const c = children.find(ch => ch.id == cid);
+                if(c) ms.push({d:d, c:c, t:entries[k].milestoneTitle});
+            }
+        });
+        ms.sort((a,b)=>new Date(b.d)-new Date(a.d));
+        if(ms.length===0) list.innerHTML='<p style="text-align:center;color:#ccc;">記念日がありません</p>';
+        ms.forEach(m => {
+             const col = COLORS[m.c.colorIdx%COLORS.length].main;
+             list.innerHTML += `<div style="padding:10px; border-bottom:1px solid #f0f0f0; display:flex; align-items:center; cursor:pointer;" onclick="currentChildId=${m.c.id};renderTabs();closeModal('milestoneModal');openEntryModal('${m.d}')"><span style="width:90px; color:#999; font-size:0.9rem;">${m.d.replace(/-/g,'.')}</span><span style="flex:1; font-weight:bold; color:#555;">${m.t}</span><span style="color:#ddd;">＞</span></div>`;
+        });
+        document.getElementById('milestoneModal').classList.add('active');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function toggleMilestoneInput() { document.getElementById('milestoneTitle').style.display = document.getElementById('isMilestone').checked ? 'block' : 'none'; }
+    function startVoiceInput(tid) {
+        if (!window.SpeechRecognition && !window.webkitSpeechRecognition) return alert('非対応です');
+        const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); R.lang='ja-JP'; R.start();
+        R.onresult = e => { document.getElementById(tid).value += (document.getElementById(tid).value?'\n':'') + e.results[0][0].transcript; };
+    }
+    function calcAge(d, t) {
+        const b=new Date(d), n=new Date(t);
+        let y=n.getFullYear()-b.getFullYear(), m=n.getMonth()-b.getMonth();
+        if(n.getDate()<b.getDate()) m--; if(m<0){y--;m+=12;}
+        return y<0?"誕生前":`${y}歳${m}ヶ月`;
+    }
+</script>
+</body>
+</html>
